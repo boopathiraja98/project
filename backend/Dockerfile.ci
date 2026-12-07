@@ -1,0 +1,7 @@
+# CI build: packages the JAR that was downloaded from Nexus
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY app.jar app.jar
+USER 10001
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]

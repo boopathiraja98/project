@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Employee Portal</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    input, button { padding: 8px; margin: 4px 0; }
+    li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ddd; }
+    ul { padding: 0; }
+  </style>
+</head>
+<body>
+  <h1>Employee Portal</h1>
+  <form id="form">
+    <input id="name" placeholder="Name" maxlength="100" required>
+    <input id="role" placeholder="Role" maxlength="100" required>
+    <button>Add</button>
+  </form>
+  <p id="msg"></p>
+  <ul id="list"></ul>
+  <script>
+    const API = '/api/employees';
+    const $ = id => document.getElementById(id);
+
+    async function call(url, options) {
+      const res = await fetch(url, options);
+      if (!res.ok) throw new Error('API error ' + res.status);
+      return res;
+    }
+
+    async function load() {
+      const employees = await (await call(API)).json();
+      $('list').replaceChildren(...employees.map(e => {
+        const li = document.createElement('li');
+        const text = document.createElement('span');
+        text.textContent = `${e.name} - ${e.role}`;
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.onclick = () => run(() => call(`${API}/${e.id}`, { method: 'DELETE' }));
+        li.append(text, del);
+        return li;
+      }));
+    }
+
+    async function run(action) {
+      try {
+        $('msg').textContent = '';
+        if (action) await action();
+        await load();
+      } catch (err) {
+        $('msg').textContent = err.message;
+      }
+    }
+
+    $('form').onsubmit = ev => {
+      ev.preventDefault();
+      run(async () => {
+        await call(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: $('name').value, role: $('role').value })
+        });
+        $('form').reset();
+      });
+    };
+
+    run();
+  </script>
+</body>
+</html>

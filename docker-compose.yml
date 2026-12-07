@@ -1,0 +1,45 @@
+# Runs the 3 tiers locally: web -> api -> database
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: employeedb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks: [db-net]
+
+  backend:
+    build: ./backend
+    image: employee-api:latest
+    environment:
+      DB_HOST: mysql
+      DB_NAME: employeedb
+      DB_USER: appuser
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [db-net, web-net]
+
+  frontend:
+    build: ./frontend
+    image: employee-web:latest
+    ports:
+      - "8085:8080"
+    depends_on: [backend]
+    networks: [web-net]
+
+networks:
+  web-net:
+  db-net:
+
+volumes:
+  mysql-data:
